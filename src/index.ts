@@ -8,7 +8,10 @@ const plugin: ModulePlugin = host => {
 	const log = (host.log ?? noopLog).child('clan');
 	log.debug('plugin loaded');
 	const dataDir = host.dataDir;
-	if (!registerChatProfile({id: 'clan', owner: 'clan', build: names => buildFromArgs(dataDir, names)})) log.warn('chat profile source refused');
+	const unregister = registerChatProfile({id: 'clan', owner: 'clan', build: names => buildFromArgs(dataDir, names)});
+	if (!unregister) log.warn('chat profile source refused');
+	// A reload (mod reload): the profile source leaves chat, so the new copy can register it again.
+	host.onDispose?.(() => unregister?.());
 	return [
 		createCommand({
 			openChat: openProfileChat,
