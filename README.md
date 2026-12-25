@@ -6,6 +6,7 @@ Several personas talk with the user in one chat: to weigh a decision from differ
 |---|---|
 | Category | `integration` |
 | Commands | `clan` |
+| Skill | [SKILL.md](SKILL.md), how an assistant uses it |
 | Depends on | `chat` (the chat profile API: `openProfileChat`, `checkProfile`, the tiers and tones; the profile sets `mainText` and `agentInput`), `md` (`hubDirFor`, the hub folder) |
 | Also needs | a chat provider that runs module chats, such as `claude` |
 | Data | none of its own, see [Data](#data) |

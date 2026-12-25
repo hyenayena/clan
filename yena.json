@@ -1,7 +1,8 @@
 {
 	"name": "clan",
-	"version": "0.1.4",
+	"version": "0.1.5",
 	"category": "integration",
+	"skill": "SKILL.md",
 	"description": "Several personas talk with the user: to weigh a decision or just to chat",
 	"runtime": "node",
 	"entry": "src/index.ts",
