@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type {Command, CommandContext, CommandErrorKind, StyledBlock} from '../../../src/api.js';
 import type {ChatProfile, ProfileSessionInfo} from './deps/chat.js';
 import {loadPersonas, personaDir, type LoadedPersonas} from './personas.js';
@@ -26,13 +27,19 @@ async function load(deps: ClanDeps): Promise<{dir: string} & LoadedPersonas> {
 }
 
 async function start(names: string[], deps: ClanDeps, ctx: CommandContext): Promise<void> {
-	const {dir, personas} = await load(deps);
-	if (personas.length === 0) throw fail('invalid', `No personas in ${dir}; add <name>.md files there`);
+	const {dir, personas, skipped} = await load(deps);
+	if (personas.length === 0) {
+		throw fail('invalid', skipped.length > 0 ? `No persona in ${dir} can be read; "clan personas" shows why` : `No personas in ${dir}; add <name>.md files there`);
+	}
 	const chosen = [];
 	if (names.length === 0) chosen.push(...personas);
 	for (const name of new Set(names)) {
 		const found = personas.find(p => p.name === name);
-		if (!found) throw fail('invalid', `Unknown persona: ${name.slice(0, 64)}. Run "clan personas"`);
+		if (!found) {
+			const broken = skipped.find(s => s.file === `${name}.md`);
+			if (broken) throw fail('invalid', `Persona ${name.slice(0, 64)} cannot be read: ${broken.reason}. Fix ${path.join(dir, broken.file)}`);
+			throw fail('invalid', `Unknown persona: ${name.slice(0, 64)}. There are: ${personas.map(p => p.name).join(', ')}`);
+		}
 		chosen.push(found);
 	}
 	if (chosen.length > MAX_PERSONAS) {
@@ -80,8 +87,8 @@ async function personasList(deps: ClanDeps, ctx: CommandContext): Promise<void> 
 	else {
 		blocks.push({
 			kind: 'table',
-			head: ['Name', 'Label', 'Tier', 'Colour', 'Kind'],
-			rows: personas.map(p => [p.name, p.label, p.tier, p.colour, p.kind]),
+			head: ['Name', 'Label', 'Tier', 'Colour', 'Kind', 'Tone'],
+			rows: personas.map(p => [p.name, p.label, p.tier, p.colour, p.kind, p.tone]),
 		});
 	}
 	if (skipped.length > 0) {
@@ -111,7 +118,7 @@ export function createCommand(deps: ClanDeps): Command {
 				usage: `clan start [persona]…`,
 				description: 'Open a chat with the personas',
 				agent: 'deny',
-				args: [{name: 'persona', description: `Up to ${MAX_PERSONAS}; none means every persona`}],
+				args: [{name: 'persona', description: `Up to ${MAX_PERSONAS}; none means every persona`, optional: true, repeatable: true}],
 			},
 			{
 				name: 'list',
@@ -125,7 +132,7 @@ export function createCommand(deps: ClanDeps): Command {
 				usage: 'clan resume [session]',
 				description: 'Reopen an earlier clan session',
 				agent: 'deny',
-				args: [{name: 'session', description: 'Id or at least 8 characters of it; without it, the newest'}],
+				args: [{name: 'session', description: 'Id or at least 8 characters of it; without it, the newest', optional: true}],
 			},
 			{
 				name: 'personas',

@@ -62,9 +62,22 @@ test('start with an unknown name is an invalid error', async () => {
 	const s = setup();
 	await assert.rejects(
 		async () => s.command.run(['start', 'zed'], s.ctx),
-		(err: Error & {kind?: string}) => err.kind === 'invalid' && /Unknown persona: zed/.test(err.message),
+		(err: Error & {kind?: string}) => err.kind === 'invalid' && /Unknown persona: zed\. There are: alpha, beta/.test(err.message),
 	);
 	assert.equal(s.opened.length, 0);
+});
+
+test('start says why a persona it was asked for cannot be read', async () => {
+	const s = setup();
+	putPersona(s.hub.dir, 'bad', {...valid, colour: 'red'});
+	await assert.rejects(
+		async () => s.command.run(['start', 'bad'], s.ctx),
+		(err: Error & {kind?: string}) => err.kind === 'invalid' && /Persona bad cannot be read: invalid colour\. Fix .*bad\.md/.test(err.message),
+	);
+	const none = setup([]);
+	putPersona(none.hub.dir, 'bad', {...valid, colour: 'red'});
+	await assert.rejects(async () => none.command.run(['start'], none.ctx), /can be read; "clan personas" shows why/);
+	assert.equal(s.opened.length + none.opened.length, 0);
 });
 
 test('start with more than 6 personas is a usage error', async () => {
@@ -88,7 +101,7 @@ test('personas lists the table and the skipped files', async () => {
 	await s.command.run(['personas'], s.ctx);
 	const out = s.printed.join('\n');
 	assert.match(out, new RegExp(`Folder: ${s.hub.dir}`));
-	assert.match(out, /alpha\s+Alpha\s+light\s+teal\s+archetype/);
+	assert.match(out, /alpha\s+Alpha\s+light\s+teal\s+archetype\s+Calm and brief/);
 	assert.match(out, /bad\.md\s+invalid colour/);
 	assert.equal(s.opened.length, 0);
 });

@@ -17,6 +17,7 @@ Several personas talk with the user in one chat: to weigh a decision from differ
 - A clan chat is the user's chat with a profile. The moderator is the main model with only `Agent` and `SendMessage`; each persona is a tool-less subagent whose reply is its line.
 - The moderator speaks only as a stage director: a muted third-person action before a persona's call, never speech.
 - The personas hear the user's words and the lines said in the turn, not the moderator's cue.
+- They speak one after another, so the second hears the first and can answer it. A persona called by name is the one that answers.
 - A turn where nobody answers shows `No one answered`.
 - The chat opens with a banner: "The personas are AI characters (fiction); their lines come from Claude Code through yena's chat."
 
@@ -28,7 +29,7 @@ Several personas talk with the user in one chat: to weigh a decision from differ
 | `clan start [persona]…` | deny | Opens a clan chat with the named personas; none means every persona in the hub; at most 6 |
 | `clan list` (alias `ls`) | safe | Lists the earlier clan sessions: id, title, last activity, personas |
 | `clan resume [session]` | deny | Reopens a clan session with the same personas; a full id or at least 8 characters of it, none means the newest |
-| `clan personas` | safe | Lists the personas (name, label, tier, colour, kind), the folder and the skipped files with their reasons |
+| `clan personas` | safe | Lists the personas (name, label, tier, colour, kind, tone), the folder and the skipped files with their reasons |
 
 The chat opens from the user's console only; an assistant or an unattended run cannot start or write to a clan chat.
 
@@ -71,10 +72,8 @@ Clan writes no files; the personas are the hub files above. The chat module keep
 
 Not verified live yet:
 
-- the foreground persona line, and the `SendMessage` reply after the turn ended;
-- `PASS` hidden, the call cap, and `settingSources: []` with a claude-login credential;
-- direction only before a persona, no trailing summary, `No one answered`;
-- the personas reacting to the user's words;
+- the `SendMessage` reply after the turn ended, and the next persona called after it;
+- `PASS` hidden, the call cap, `No one answered`;
 - `clan resume` replays, and `SendMessage` accepting the rewritten message.
 
 ## Development

@@ -15,6 +15,10 @@ test('the moderator prompt lists the personas and the call rules', () => {
 	assert.match(p, /stage direction in the third person/);
 	assert.match(p, /never rename a character/);
 	assert.match(p, /no text after the characters have spoken/i);
+	assert.match(p, /end your turn with a single dot/);
+	assert.match(p, /one character at a time/);
+	assert.match(p, /by name, call that one/);
+	assert.match(p, /in the user's language, as plain text/);
 	assert.doesNotMatch(p, /line of its own/);
 });
 
