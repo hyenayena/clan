@@ -1,8 +1,9 @@
 import path from 'node:path';
 import type {Command, CommandContext, CommandErrorKind, StyledBlock} from '../../../src/api.js';
-import type {ChatProfile, ProfileSessionInfo} from './deps/chat.js';
+import type {ChatProfile, ProfileSessionInfo, ProfileTable} from './deps/chat.js';
 import {loadPersonas, personaDir, type LoadedPersonas} from './personas.js';
 import {buildProfile} from './profile.js';
+import {workPrompt} from './prompts.js';
 
 export const MAX_PERSONAS = 6;
 const MIN_PREFIX = 8;
@@ -13,6 +14,8 @@ export type ClanDeps = {
 	openChat: (profile: ChatProfile, ctx: CommandContext) => Promise<void>;
 	profileSessions: (id: string, limit?: number) => Promise<ProfileSessionInfo[]>;
 	resumeChat: (sessionId: string, ctx: CommandContext) => Promise<void>;
+	/** The clan chat open now; throws when there is none. */
+	table: (ctx: CommandContext) => ProfileTable;
 	dataDir: string;
 	onSkipped?: (count: number) => void;
 };
@@ -80,6 +83,40 @@ async function resume(wanted: string | undefined, deps: ClanDeps, ctx: CommandCo
 	return deps.resumeChat(matches[0]!.sessionId, ctx);
 }
 
+const TASK_USAGE = 'clan task [persona] [--project <name>]';
+
+/** The title of a task: its first line, without Markdown marks. */
+export const titleOf = (task: string): string => oneLine((task.split('\n').find(l => /[\p{L}\p{N}]/u.test(l)) ?? '').replace(/^[\s#>*_-]+|[\s*_]+$/gu, ''), 80);
+
+async function task(args: string[], deps: ClanDeps, ctx: CommandContext): Promise<void> {
+	let name: string | undefined;
+	let project: string | undefined;
+	for (let i = 0; i < args.length; i++) {
+		const word = args[i]!;
+		if (word === '--project') {
+			project = args[++i];
+			if (project === undefined || project.startsWith('--')) throw fail('usage', '--project needs a name');
+		} else if (word.startsWith('--') || name !== undefined) throw fail('usage', `Usage: ${TASK_USAGE}`);
+		else name = word;
+	}
+	const {dialog} = ctx;
+	if (!dialog) throw fail('failed', 'The task is edited and confirmed in the yena app; run clan task there');
+	const table = deps.table(ctx);
+	if (name !== undefined && !table.args.includes(name)) throw fail('invalid', `${name.slice(0, 64)} is not at this table. There are: ${table.args.join(', ')}`);
+	const line = (await table.lines()).filter(l => name === undefined || l.agent === name).at(-1);
+	if (!line) throw fail('not-found', name === undefined ? 'Nobody has spoken here yet; ask the table for a task first' : `${name} has not spoken here yet; ask them for a task first`);
+	const {dir, personas} = await load(deps);
+	const persona = personas.find(p => p.name === line.agent);
+	if (!persona) throw fail('not-found', `Persona ${line.agent.slice(0, 64)} cannot be read in ${dir}; "clan personas" shows why`);
+	const text = (await dialog.edit('task.md', `${line.text.trim()}\n`))?.trim();
+	if (text === undefined || text === '') return ctx.print('Cancelled; nothing was started.');
+	const title = titleOf(text) || 'Task';
+	const where = project === undefined ? 'It writes no project files' : `It writes only in a new worktree of ${project}`;
+	if (!(await dialog.ask(`Give "${title}" to ${persona.label}? ${where}.`))) return ctx.print('Cancelled; nothing was started.');
+	const sub = await table.start({title, task: workPrompt(persona, text), ...(project !== undefined && {project})});
+	ctx.print(`${persona.label} takes it in subchat ${sub}: ${title}. ${where}. The report comes back to this table.`);
+}
+
 async function personasList(deps: ClanDeps, ctx: CommandContext): Promise<void> {
 	const {dir, personas, skipped} = await load(deps);
 	const blocks: StyledBlock[] = [{kind: 'text', text: `Folder: ${dir}`}];
@@ -135,6 +172,15 @@ export function createCommand(deps: ClanDeps): Command {
 				args: [{name: 'session', description: 'Id or at least 8 characters of it; without it, the newest', optional: true}],
 			},
 			{
+				name: 'task',
+				usage: TASK_USAGE,
+				description: 'Give the last line of the open clan chat to its persona as work',
+				agent: 'deny',
+				args: [{name: 'persona', description: 'Whose last line; none means the last one said', optional: true}],
+				options: [{name: '--project', value: 'name', description: 'Isolated project to change, in a new worktree'}],
+				notes: ['The text opens in your editor, then you confirm it.', 'Without --project it writes no project files.'],
+			},
+			{
 				name: 'personas',
 				usage: 'clan personas',
 				description: 'List the personas and skipped files',
@@ -156,6 +202,8 @@ export function createCommand(deps: ClanDeps): Command {
 				case 'resume':
 					if (rest.length > 1) throw fail('usage', 'Usage: clan resume [session]');
 					return resume(rest[0], deps, ctx);
+				case 'task':
+					return task(rest, deps, ctx);
 				case 'personas':
 					return personasList(deps, ctx);
 				default:

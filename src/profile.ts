@@ -2,7 +2,7 @@ import type {ChatProfile} from './deps/chat.js';
 import {loadPersonas, personaDir, type Persona} from './personas.js';
 import {moderatorPrompt, personaPrompt} from './prompts.js';
 
-export const CLAN_BANNER = "The personas are AI characters (fiction); their lines come from Claude Code through yena's chat.";
+export const CLAN_BANNER = "The personas are AI characters (fiction); their lines come from Claude Code through yena's chat. What they settle on can be done: /clan task gives the last line to its author as work.";
 
 export function buildProfile(personas: readonly Persona[]): ChatProfile {
 	const agents: ChatProfile['agents'] = {};

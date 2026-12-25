@@ -13,7 +13,7 @@ const host = (): PluginHost => ({
 test('registers the clan command with its subcommands', async () => {
 	const commands = await plugin(host());
 	assert.deepEqual(commands.map(c => c.name), ['clan']);
-	assert.deepEqual(commands[0]!.subcommands!.map(s => s.name), ['start', 'list', 'resume', 'personas']);
+	assert.deepEqual(commands[0]!.subcommands!.map(s => s.name), ['start', 'list', 'resume', 'task', 'personas']);
 });
 
 test('registers the clan profile source with chat: the id is taken afterwards', async () => {

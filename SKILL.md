@@ -6,7 +6,8 @@ description: Write, change or fix personas for clan chats, where several AI char
 # Personas
 
 In a clan chat up to 6 personas answer the user, each in its own voice. You write the personas; only the user opens the
-chat: `clan start [persona]…`, `clan resume [session]`.
+chat: `clan start [persona]…`, `clan resume [session]`. `clan task` (the user's too) gives a persona's last line to it as
+work in a subchat, done in its role.
 
 `clan personas` (console tool `mcp__yena__run_command`) prints the folder, the personas that read, and each skipped file
 with the reason. `clan list` shows the earlier sessions.
@@ -40,7 +41,8 @@ You are the Historian. You have seen most plans before, under other names.
 ## A good card
 - Written to the persona ("You are…"): what it cares about, how it speaks, when it agrees. A few lines are enough.
 - It should differ from the others in what it notices, not only in mood: read the existing files first.
-- Personas have no tools and remember nothing between chats: do not promise files, searches or facts.
-- They hear the user and the lines said in this turn, so tell them to be brief and to answer the others.
+- At the table personas have no tools and remember nothing between chats: do not promise files, searches or facts.
+- The same card is used when the persona does work: say what it cares about in work too, not how to do it.
+- They hear the user, the lines of the turn and what they missed, so tell them to be brief and to answer the others.
 
 Then run `clan personas` to see that it reads, and give the user the line: `clan start historian skeptic`.

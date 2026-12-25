@@ -2,24 +2,27 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import type {CommandContext} from '../../../src/api.js';
 import {createCommand} from '../src/commands.js';
-import type {ChatProfile, ProfileSessionInfo} from '../src/deps/chat.js';
+import type {ChatProfile, ProfileSessionInfo, ProfileTable, ProfileTask} from '../src/deps/chat.js';
 import {putPersona, tempHub, valid} from './helpers.js';
 
-function setup(names: string[] = ['alpha', 'beta'], sessions: ProfileSessionInfo[] = []) {
+function setup(names: string[] = ['alpha', 'beta'], sessions: ProfileSessionInfo[] = [], lines: {agent: string; text: string}[] = []) {
 	const hub = tempHub();
 	for (const n of names) putPersona(hub.dir, n, valid);
 	const opened: ChatProfile[] = [];
 	const printed: string[] = [];
 	let shown = 0;
 	const resumed: string[] = [];
+	const started: ProfileTask[] = [];
+	const table: ProfileTable = {args: names, lines: async () => lines, start: async t => (started.push(t), 's1')};
 	const command = createCommand({
 		dataDir: hub.dataDir,
 		openChat: async p => void opened.push(p),
 		profileSessions: async () => sessions,
 		resumeChat: async id => void resumed.push(id),
+		table: () => table,
 	});
 	const ctx = {print: (t: string) => printed.push(t), showHelp: () => shown++} as unknown as CommandContext;
-	return {hub, command, ctx, opened, printed, resumed, shown: () => shown};
+	return {hub, command, ctx, opened, printed, resumed, started, shown: () => shown};
 }
 
 test('policies: start is denied to the assistant, personas is safe', () => {
@@ -139,4 +142,52 @@ test('resume takes a full id or a prefix of at least 8 characters; unknown and a
 	await assert.rejects(async () => s.command.run(['resume', 'aaa'], s.ctx), kindOf('usage', /at least 8 characters/));
 	await assert.rejects(async () => s.command.run(['resume', 'a', 'b'], s.ctx), kindOf('usage', /Usage: clan resume/));
 	assert.equal(s.resumed.length, 2);
+});
+
+const withDialog = (s: ReturnType<typeof setup>, edited: string | undefined, yes = true) => {
+	const seen: string[] = [];
+	const dialog = {
+		edit: async (_name: string, text: string) => (seen.push(text), edited === 'same' ? text : edited),
+		ask: async (q: string) => (seen.push(q), yes),
+		prompt: async () => undefined,
+	};
+	return {seen, ctx: {...s.ctx, dialog} as CommandContext};
+};
+const talk = [{agent: 'alpha', text: '**Fix the parser**\nKeep the API.'}, {agent: 'beta', text: 'I would wait.'}];
+
+test("task gives a persona's last line to it as work, once the user edited and confirmed it", async () => {
+	const s = setup(['alpha', 'beta'], [], talk);
+	const {seen, ctx} = withDialog(s, 'same');
+	await s.command.run(['task', 'alpha', '--project', 'app'], ctx);
+	assert.equal(seen[0], '**Fix the parser**\nKeep the API.\n');
+	assert.match(seen[1]!, /Give "Fix the parser" to Alpha\? It writes only in a new worktree of app/);
+	assert.equal(s.started.length, 1);
+	assert.equal(s.started[0]!.title, 'Fix the parser');
+	assert.equal(s.started[0]!.project, 'app');
+	assert.match(s.started[0]!.task, /as Alpha.*\n\nThe task:\n\*\*Fix the parser\*\*\nKeep the API\./);
+	assert.match(s.started[0]!.task, /You are a test character/);
+	assert.match(s.printed.at(-1)!, /Alpha takes it in subchat s1/);
+	assert.equal(s.command.subcommands!.find(c => c.name === 'task')!.agent, 'deny');
+});
+
+test('task without a name takes the last line; nothing starts when the user cancels', async () => {
+	const s = setup(['alpha', 'beta'], [], talk);
+	const no = withDialog(s, 'Changed', false);
+	await s.command.run(['task'], no.ctx);
+	assert.equal(no.seen[0], 'I would wait.\n');
+	assert.match(no.seen[1]!, /Give "Changed" to Beta\? It writes no project files/);
+	await s.command.run(['task'], withDialog(s, undefined).ctx);
+	await s.command.run(['task'], withDialog(s, ' \n').ctx);
+	assert.equal(s.started.length, 0);
+});
+
+test('task refuses without a dialog, a line, or a persona of this table', async () => {
+	const s = setup(['alpha', 'beta'], [], talk.slice(0, 1));
+	const {ctx} = withDialog(s, 'same');
+	await assert.rejects(async () => s.command.run(['task'], s.ctx), /in the yena app/);
+	await assert.rejects(async () => s.command.run(['task', 'zed'], ctx), /not at this table\. There are: alpha, beta/);
+	await assert.rejects(async () => s.command.run(['task', 'beta'], ctx), /beta has not spoken/);
+	await assert.rejects(async () => s.command.run(['task', '--project'], ctx), /needs a name/);
+	await assert.rejects(async () => s.command.run(['task', '--other'], ctx), /Usage: clan task/);
+	assert.equal(s.started.length, 0);
 });
