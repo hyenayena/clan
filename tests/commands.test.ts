@@ -160,7 +160,7 @@ test("task gives a persona's last line to it as work, once the user edited and c
 	const {seen, ctx} = withDialog(s, 'same');
 	await s.command.run(['task', 'alpha', '--project', 'app'], ctx);
 	assert.equal(seen[0], '**Fix the parser**\nKeep the API.\n');
-	assert.match(seen[1]!, /Give "Fix the parser" to Alpha\? It writes only in a new worktree of app/);
+	assert.match(seen[1]!, /^Give this task to Alpha\? It writes only in a new worktree of app\. Task: Fix the parser$/);
 	assert.equal(s.started.length, 1);
 	assert.equal(s.started[0]!.title, 'Fix the parser');
 	assert.equal(s.started[0]!.project, 'app');
@@ -175,7 +175,7 @@ test('task without a name takes the last line; nothing starts when the user canc
 	const no = withDialog(s, 'Changed', false);
 	await s.command.run(['task'], no.ctx);
 	assert.equal(no.seen[0], 'I would wait.\n');
-	assert.match(no.seen[1]!, /Give "Changed" to Beta\? It writes no project files/);
+	assert.match(no.seen[1]!, /^Give this task to Beta\? It writes no project files\. Task: Changed$/);
 	await s.command.run(['task'], withDialog(s, undefined).ctx);
 	await s.command.run(['task'], withDialog(s, ' \n').ctx);
 	assert.equal(s.started.length, 0);

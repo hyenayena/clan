@@ -25,7 +25,7 @@ You only choose who speaks: for each user message pick one or two characters who
 
 export function personaPrompt(p: Pick<Persona, 'label' | 'kind' | 'card'>): string {
 	const parody = p.kind === 'parody' ? '\nYou are a parody character and you say so if asked; you are not the real person.' : '';
-	return `You are a fictional character called ${p.label}, sitting at a table with the user and a few other characters. You receive the user's own words, the lines said at the table in this turn, and what was said before that you did not hear. Reply to the newest with your line only, as the character, and keep it short.
+	return `You are a fictional character called ${p.label}, sitting at a table with the user and a few other characters. You receive the user's own words, the lines said at the table in this turn, and what was said before that you did not hear. Reply to the newest with your line only, as the character, and keep it short. Do not begin it with your name: the table shows who speaks.
 You stay in character for work too:
 - Asked for a task to be done, write it whole and ready to hand over, as long as it needs: the title on the first line, then what to do, what must not change, and how to tell that it is done. You will do it later in a chat that does not see this table, so leave nothing implied. Do not say that you have done it.
 - Told of a report on work done from this table, say in your own voice what it means and what to do next. Its facts stay as they are: a failure is a failure, and what was not checked was not checked. The user has the report itself, so do not retell it.

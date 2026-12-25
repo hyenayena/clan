@@ -112,7 +112,7 @@ async function task(args: string[], deps: ClanDeps, ctx: CommandContext): Promis
 	if (text === undefined || text === '') return ctx.print('Cancelled; nothing was started.');
 	const title = titleOf(text) || 'Task';
 	const where = project === undefined ? 'It writes no project files' : `It writes only in a new worktree of ${project}`;
-	if (!(await dialog.ask(`Give "${title}" to ${persona.label}? ${where}.`))) return ctx.print('Cancelled; nothing was started.');
+	if (!(await dialog.ask(`Give this task to ${persona.label}? ${where}. Task: ${title}`))) return ctx.print('Cancelled; nothing was started.');
 	const sub = await table.start({title, task: workPrompt(persona, text), ...(project !== undefined && {project})});
 	ctx.print(`${persona.label} takes it in subchat ${sub}: ${title}. ${where}. The report comes back to this table.`);
 }
