@@ -147,7 +147,7 @@ export function createCommand(deps: ClanDeps): Command {
 		description: 'Talk with several personas: weigh a decision or just chat',
 		usage: 'clan <subcommand>',
 		args: [{name: 'subcommand', description: 'What to do; clan help lists them'}],
-		notes: ['Personas are <name>.md files in the clan folder of the md hub.', 'Their lines come from Claude Code through yena\'s chat.'],
+		notes: ['Personas are <name>.md files in the clan folder of the md hub.', 'Their lines come from the model of the chat.'],
 		agent: 'confirm',
 		subcommands: [
 			{
