@@ -1,7 +1,7 @@
 import type {ModulePlugin} from '../../../src/api.js';
 import {createCommand} from './commands.js';
 import {openProfileChat, profileSessions, profileTable, registerChatProfile, resumeProfileChat} from './deps/chat.js';
-import {noopLog} from './log.js';
+import {noopLog} from './deps/host.js';
 import {buildFromArgs} from './profile.js';
 
 const plugin: ModulePlugin = host => {

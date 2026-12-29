@@ -6,11 +6,11 @@ Role play that gets things done: several personas talk with the user in one chat
 |---|---|
 | Category | `integration` |
 | Commands | `clan` |
-| Skill | [SKILL.md](SKILL.md), how an assistant uses it |
+| Skill | [skills/clan/SKILL.md](skills/clan/SKILL.md), how an assistant uses it |
 | Depends on | `chat` (the chat profile API: `openProfileChat`, `checkProfile`, the tiers and tones; the profile sets `mainText` and `agentInput`), `md` (`hubDirFor`, the hub folder) |
-| Also needs | a chat provider that runs module chats, such as `claude` |
+| Also needs | a chat provider that runs module chats: `claude`, `gemini` or `grok` |
 | Data | none of its own, see [Data](#data) |
-| Environment | none; the chat uses the login or API key of its provider (see the `claude` README) |
+| Environment | none; the chat uses the login or API key of its provider (see its README) |
 
 ## How a clan chat works
 

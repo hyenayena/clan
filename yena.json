@@ -1,11 +1,12 @@
 {
 	"name": "clan",
-	"version": "0.1.8",
+	"version": "0.1.10",
 	"category": "integration",
-	"skill": "SKILL.md",
+	"skills": ["skills/clan/SKILL.md"],
 	"description": "Several personas talk with the user: to weigh a decision or just to chat",
 	"runtime": "node",
 	"entry": "src/index.ts",
+	"host": "^0.11.7",
 	"export": {"deny": []},
 	"dependencies": {
 		"chat": {

@@ -1,6 +1,7 @@
 ---
 name: clan
 description: Write, change or fix personas for clan chats, where several AI characters talk with the user - one Markdown file per persona. Use when the user wants a new character or point of view, a different voice for one, or asks why a persona does not show.
+commands: clan
 ---
 
 # Personas
